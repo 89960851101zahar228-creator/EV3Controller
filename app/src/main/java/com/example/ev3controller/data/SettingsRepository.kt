@@ -14,7 +14,8 @@ class SettingsRepository(context: Context) {
     fun saveButtonConfig(type: ButtonType, cfg: ButtonConfig) {
         prefs.edit()
             .putString("cfg_${type.name}_ports", cfg.motorPorts.joinToString(""))
-            .putBoolean("cfg_${type.name}_rev", cfg.reverse)
+            .putBoolean("cfg_${type.name}_rev1", cfg.reverseM1)
+            .putBoolean("cfg_${type.name}_rev2", cfg.reverseM2)
             .apply()
     }
 
@@ -22,8 +23,9 @@ class SettingsRepository(context: Context) {
         val ports = prefs.getString("cfg_${type.name}_ports", "") ?: ""
         val letters = ports.toCharArray().filter { it.isLetter() }
         return ButtonConfig(
-            motorPorts = if (letters.size >= 2) letters else listOf('A', 'B'),
-            reverse = prefs.getBoolean("cfg_${type.name}_rev", false)
+            motorPorts = if (letters.size >= 2) letters else listOf('B', 'C'),
+            reverseM1 = prefs.getBoolean("cfg_${type.name}_rev1", false),
+            reverseM2 = prefs.getBoolean("cfg_${type.name}_rev2", false)
         )
     }
 }

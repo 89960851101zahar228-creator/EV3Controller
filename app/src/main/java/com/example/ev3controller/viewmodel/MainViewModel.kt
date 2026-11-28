@@ -52,24 +52,38 @@ class MainViewModel : ViewModel() {
 
     fun pressButton(type: ButtonType) {
         val cfg = _ui.value.configs[type] ?: return
+        if (cfg.motorPorts.isEmpty()) return
         val speed = _ui.value.speed
-        val rev = if (cfg.reverse) -1 else 1
+        
+        val rev1 = if (cfg.reverseM1) -1 else 1
+        val rev2 = if (cfg.reverseM2) -1 else 1
+        
+        // Для кнопок клешни (M1, M2) мы всегда используем первый (единственный) выбранный порт
         val m1 = Ev3Ports.maskFor(listOf(cfg.motorPorts[0]))
-        val m2 = Ev3Ports.maskFor(listOf(cfg.motorPorts[1]))
+        
+        // Для езды берем два порта, если они есть
+        val m2 = Ev3Ports.maskFor(listOf(if (cfg.motorPorts.size > 1) cfg.motorPorts[1] else cfg.motorPorts[0]))
 
         when (type) {
-            ButtonType.FORWARD, ButtonType.EXTRA1 -> {
-                bluetooth.setMotorPower(m1, rev * speed); bluetooth.setMotorPower(m2, rev * speed)
+            // Езда (два мотора)
+            ButtonType.FORWARD -> {
+                bluetooth.setMotorPower(m1, rev1 * speed); bluetooth.setMotorPower(m2, rev2 * speed)
             }
-            ButtonType.BACKWARD, ButtonType.EXTRA2 -> {
-                bluetooth.setMotorPower(m1, rev * -speed); bluetooth.setMotorPower(m2, rev * -speed)
+            ButtonType.BACKWARD -> {
+                bluetooth.setMotorPower(m1, rev1 * -speed); bluetooth.setMotorPower(m2, rev2 * -speed)
             }
             ButtonType.TURN_LEFT -> {
-                bluetooth.setMotorPower(m1, rev * speed); bluetooth.setMotorPower(m2, rev * -speed)
+                bluetooth.setMotorPower(m1, rev1 * speed); bluetooth.setMotorPower(m2, rev2 * -speed)
             }
             ButtonType.TURN_RIGHT -> {
-                bluetooth.setMotorPower(m1, rev * -speed); bluetooth.setMotorPower(m2, rev * speed)
+                bluetooth.setMotorPower(m1, rev1 * -speed); bluetooth.setMotorPower(m2, rev2 * speed)
             }
+            
+            // Клешня (используем m1 и rev1, так как в настройках выбирается только один порт)
+            ButtonType.M1_FWD -> bluetooth.setMotorPower(m1, rev1 * speed)
+            ButtonType.M1_BWD -> bluetooth.setMotorPower(m1, rev1 * -speed)
+            ButtonType.M2_FWD -> bluetooth.setMotorPower(m1, rev1 * speed)
+            ButtonType.M2_BWD -> bluetooth.setMotorPower(m1, rev1 * -speed)
         }
     }
     fun releaseAll() = bluetooth.stopMotors(0x0F)

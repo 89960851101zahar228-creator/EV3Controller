@@ -13,7 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,12 +39,9 @@ fun MainScreen(viewModel: MainViewModel) {
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState())
+        modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())
     ) {
-        // ===== ШАПКА =====
+        // ШАПКА
         Row(verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 modifier = Modifier.size(14.dp), shape = CircleShape,
@@ -63,12 +60,12 @@ fun MainScreen(viewModel: MainViewModel) {
                 },
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.MoreVert, "Настройки") }
+            IconButton(onClick = { showSettings = true }) { Icon(Icons.Filled.Settings, "Настройки") }
         }
 
         Spacer(Modifier.height(8.dp))
 
-        // ===== BLUETOOTH =====
+        // BLUETOOTH
         if (!ui.bluetoothEnabled) {
             Button(onClick = { runCatching { btEnableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } },
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50)
@@ -87,7 +84,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
         Spacer(Modifier.height(12.dp))
 
-        // ===== СКОРОСТЬ =====
+        // СКОРОСТЬ
         Text("Скорость: ${ui.speed}%", fontSize = 16.sp)
         Slider(value = ui.speed.toFloat(), onValueChange = { viewModel.setSpeed(it.toInt()) }, valueRange = 0f..100f)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -100,48 +97,46 @@ fun MainScreen(viewModel: MainViewModel) {
 
         Spacer(Modifier.height(16.dp))
 
-        // ===== КНОПКА СТОП =====
+        // СТОП
         Button(onClick = { viewModel.stopAll() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD50000)),
             shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(80.dp)
         ) { Text("СТОП", fontSize = 28.sp, fontWeight = FontWeight.Bold) }
 
         Spacer(Modifier.height(24.dp))
 
-        // ===== КРЕСТ (АДАПТИВНЫЙ, БЕЗ НАДПИСИ EV3) =====
+        // КРЕСТ (езда)
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            
             PillButton("⬆ Вперёд", ButtonType.FORWARD, viewModel)
-            
             Spacer(Modifier.height(12.dp))
-            
-            // Ряд Влево - Пустота - Вправо
-            Row(
-                verticalAlignment = Alignment.CenterVertically, 
-                horizontalArrangement = Arrangement.Center, 
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     PillButton("↺ Влево", ButtonType.TURN_LEFT, viewModel)
                 }
-                
-                Spacer(Modifier.width(16.dp)) // Отступ между кнопками (вместо надписи EV3)
-                
+                Spacer(Modifier.width(16.dp))
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     PillButton("Вправо ↻", ButtonType.TURN_RIGHT, viewModel)
                 }
             }
-            
             Spacer(Modifier.height(12.dp))
-            
             PillButton("⬇ Назад", ButtonType.BACKWARD, viewModel)
         }
 
         Spacer(Modifier.height(24.dp))
 
-        // ===== 2 МОТОРА ВНИЗУ =====
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { HoldButton("2 мотора\nвперёд") { viewModel.pressButton(ButtonType.EXTRA1) } }
-            Box(Modifier.weight(1f)) { HoldButton("2 мотора\nназад") { viewModel.pressButton(ButtonType.EXTRA2) } }
+        // 4 МАЛЕНЬКИЕ КНОПКИ ДЛЯ МОТОРОВ (КЛЕШНЯ)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            // Левая колонка (Мотор 1)
+            Column(modifier = Modifier.weight(1f)) {
+                SmallHoldButton("Мотор 1 ⬆", onPress = { viewModel.pressButton(ButtonType.M1_FWD) }, onRelease = { viewModel.releaseAll() })
+                Spacer(Modifier.height(8.dp))
+                SmallHoldButton("Мотор 1 ⬇", onPress = { viewModel.pressButton(ButtonType.M1_BWD) }, onRelease = { viewModel.releaseAll() })
+            }
+            // Правая колонка (Мотор 2)
+            Column(modifier = Modifier.weight(1f)) {
+                SmallHoldButton("Мотор 2 ⬆", onPress = { viewModel.pressButton(ButtonType.M2_FWD) }, onRelease = { viewModel.releaseAll() })
+                Spacer(Modifier.height(8.dp))
+                SmallHoldButton("Мотор 2 ⬇", onPress = { viewModel.pressButton(ButtonType.M2_BWD) }, onRelease = { viewModel.releaseAll() })
+            }
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -150,32 +145,51 @@ fun MainScreen(viewModel: MainViewModel) {
     if (showSettings)     MotorSettingsScreen(viewModel) { showSettings = false }
 }
 
-// Универсальная кнопка-таблетка (растягивается по ширине контейнера)
 @Composable
 fun PillButton(label: String, type: ButtonType, viewModel: MainViewModel) {
-    Button(
-        onClick = {}, 
-        shape = RoundedCornerShape(50), // Таблетка
-        contentPadding = PaddingValues(0.dp),
-        modifier = Modifier
-            .fillMaxWidth() // Занимает всю доступную ширину в контейнере
-            .height(65.dp)  // Одинаковая высота
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = { viewModel.pressButton(type); tryAwaitRelease(); viewModel.releaseAll() })
-            }
+    var pressed by remember { mutableStateOf(false) }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (pressed) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier.fillMaxWidth().height(65.dp).pointerInput(type) {
+            detectTapGestures(onPress = {
+                pressed = true
+                viewModel.pressButton(type)
+                tryAwaitRelease()
+                pressed = false
+                viewModel.releaseAll()
+            })
+        }
     ) {
-        Text(text = label, textAlign = TextAlign.Center, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            Text(text = label, textAlign = TextAlign.Center, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        }
     }
 }
 
+// Маленькая кнопка для клешни
 @Composable
-fun HoldButton(label: String, onPress: () -> Unit) {
-    Button(
-        onClick = {}, shape = RoundedCornerShape(24.dp),
-        modifier = Modifier.fillMaxWidth().height(72.dp).pointerInput(Unit) {
-            detectTapGestures(onPress = { onPress(); tryAwaitRelease() })
+fun SmallHoldButton(label: String, onPress: () -> Unit, onRelease: () -> Unit) {
+    var pressed by remember { mutableStateOf(false) }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (pressed) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        modifier = Modifier.fillMaxWidth().height(60.dp).pointerInput(Unit) {
+            detectTapGestures(onPress = {
+                pressed = true
+                onPress()
+                tryAwaitRelease()
+                pressed = false
+                onRelease()
+            })
         }
-    ) { Text(label, textAlign = TextAlign.Center, fontSize = 15.sp) }
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            Text(label, textAlign = TextAlign.Center, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 @Composable
