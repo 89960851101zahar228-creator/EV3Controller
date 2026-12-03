@@ -19,17 +19,20 @@ fun MotorSettingsScreen(viewModel: MainViewModel, onDismiss: () -> Unit) {
     val ui by viewModel.ui.collectAsState()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Настройки моторов") },
+        title = { Text("Выбор моторов") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text("Для кнопок езды выбери 2 мотора. Для кнопок клешни — по 1 мотору.", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "Для каждой кнопки выбери моторы (A/B/C/D). Если направление неверное — включи «Реверс».",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 Spacer(Modifier.height(12.dp))
                 ButtonType.values().forEach { type ->
                     val cfg = ui.configs[type] ?: ButtonConfig()
                     ButtonSettingsBlock(type = type, cfg = cfg, onChange = { viewModel.updateConfig(type, it) })
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
                     HorizontalDivider()
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
                 }
             }
         },
@@ -42,40 +45,42 @@ fun ButtonSettingsBlock(type: ButtonType, cfg: ButtonConfig, onChange: (ButtonCo
     val ports = listOf('A', 'B', 'C', 'D')
     Text(type.russianName, style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(6.dp))
-    
-    // Для кнопок клешни (M1 и M2) показываем только один выбор мотора, для остальных - два
     val isSingleMotor = type.name.startsWith("M1") || type.name.startsWith("M2")
-    
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PortDropdown(if(isSingleMotor) "Мотор" else "Мотор 1", cfg.motorPorts.getOrNull(0), ports, { letter ->
-            val list = cfg.motorPorts.toMutableList().also { while(it.size<2) it.add('B') }
-            list[0] = letter; onChange(cfg.copy(motorPorts = list))
-        }, Modifier.weight(1f))
-        
+        PortDropdown(
+            label = if (isSingleMotor) "Мотор" else "Мотор 1",
+            current = cfg.motorPorts.getOrNull(0),
+            ports = ports,
+            onSelect = { letter ->
+                val list = cfg.motorPorts.toMutableList().also { while (it.size < 2) it.add('B') }
+                list[0] = letter
+                onChange(cfg.copy(motorPorts = list))
+            },
+            modifier = Modifier.weight(1f)
+        )
         if (!isSingleMotor) {
-            PortDropdown("Мотор 2", cfg.motorPorts.getOrNull(1), ports, { letter ->
-                val list = cfg.motorPorts.toMutableList().also { while(it.size<2) it.add('C') }
-                list[1] = letter; onChange(cfg.copy(motorPorts = list))
-            }, Modifier.weight(1f))
+            PortDropdown(
+                label = "Мотор 2",
+                current = cfg.motorPorts.getOrNull(1),
+                ports = ports,
+                onSelect = { letter ->
+                    val list = cfg.motorPorts.toMutableList().also { while (it.size < 2) it.add('C') }
+                    list[1] = letter
+                    onChange(cfg.copy(motorPorts = list))
+                },
+                modifier = Modifier.weight(1f)
+            )
         }
     }
-    
     Spacer(Modifier.height(6.dp))
-    
-    if (!isSingleMotor) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = cfg.reverseM1, onCheckedChange = { onChange(cfg.copy(reverseM1 = it)) })
-            Text("Реверс (Мотор 1)", fontSize = 14.sp)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = cfg.reverseM2, onCheckedChange = { onChange(cfg.copy(reverseM2 = it)) })
-            Text("Реверс (Мотор 2)", fontSize = 14.sp)
-        }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = cfg.reverseM1, onCheckedChange = { onChange(cfg.copy(reverseM1 = it)) })
-            Text("Реверс", fontSize = 14.sp)
-        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            checked = cfg.reverseM1,
+            onCheckedChange = { checked ->
+                onChange(cfg.copy(reverseM1 = checked, reverseM2 = checked))
+            }
+        )
+        Text("Реверс (инвертировать вращение)", fontSize = 14.sp)
     }
 }
 

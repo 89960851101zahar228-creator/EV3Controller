@@ -37,7 +37,6 @@ class Ev3BluetoothManager {
     val isBluetoothEnabled: Boolean get() = adapter?.isEnabled == true
 
     init {
-        // Последовательная отправка пакетов строго по очереди
         ioScope.launch {
             for (cmd in commandQueue) {
                 val out = output ?: continue
@@ -105,19 +104,17 @@ class Ev3BluetoothManager {
     fun setMotorPower(ports: Int, power: Int) {
         val p = power.coerceIn(-100, 100).toByte()
         val portByte = ports.toByte()
-        // ПРАВИЛЬНЫЙ ФОРМАТ:
-        // 0xA5 (opOutput_Speed), Layer(0x00), Nos(portByte), Speed(0x81, p)
-        // 0xA6 (opOutput_Start), Layer(0x00), Nos(portByte)
         sendCommand(byteArrayOf(
             0xA5.toByte(), 0x00, portByte, 0x81.toByte(), p,
             0xA6.toByte(), 0x00, portByte
         ))
     }
 
-    fun stopMotors(ports: Int) {
+    // Жёсткий тормоз (0x01 = BRAKE): мгновенно стопорит мотор и держит нагрузку клешни
+    fun stopMotors(ports: Int, brake: Boolean = true) {
         val portByte = ports.toByte()
-        // ПРАВИЛЬНЫЙ ФОРМАТ: 0xA3 (opOutput_Stop), Layer(0x00), Nos(portByte), Brake(0x01)
-        sendCommand(byteArrayOf(0xA3.toByte(), 0x00, portByte, 0x01))
+        val brakeByte: Byte = if (brake) 0x01 else 0x00
+        sendCommand(byteArrayOf(0xA3.toByte(), 0x00, portByte, brakeByte))
     }
 
     private fun sendCommand(cmd: ByteArray) {
