@@ -62,7 +62,6 @@ class MainViewModel : ViewModel() {
         activeButtons.add(type)
         val speed = _ui.value.speed
         val cfg = _ui.value.configs[type] ?: ButtonConfig()
-        // Используем общий реверс (если в ButtonConfig поле называется reverse или reverseM1)
         val isRev = runCatching {
             val f = cfg.javaClass.getDeclaredField("reverse").apply { isAccessible = true }
             f.getBoolean(cfg)
@@ -76,17 +75,15 @@ class MainViewModel : ViewModel() {
         val (m1, m2) = portsFor(type)
 
         when (type) {
-            ButtonType.FORWARD -> {
-                bluetooth.setMotorPower(m1, rev * speed); bluetooth.setMotorPower(m2, rev * speed)
-            }
-            ButtonType.BACKWARD -> {
-                bluetooth.setMotorPower(m1, rev * -speed); bluetooth.setMotorPower(m2, rev * -speed)
-            }
+            ButtonType.FORWARD -> bluetooth.setMotorPower(m1 or m2, rev * speed)
+            ButtonType.BACKWARD -> bluetooth.setMotorPower(m1 or m2, rev * -speed)
             ButtonType.TURN_LEFT -> {
-                bluetooth.setMotorPower(m1, rev * speed); bluetooth.setMotorPower(m2, rev * -speed)
+                bluetooth.setMotorPower(m1, rev * speed)
+                bluetooth.setMotorPower(m2, rev * -speed)
             }
             ButtonType.TURN_RIGHT -> {
-                bluetooth.setMotorPower(m1, rev * -speed); bluetooth.setMotorPower(m2, rev * speed)
+                bluetooth.setMotorPower(m1, rev * -speed)
+                bluetooth.setMotorPower(m2, rev * speed)
             }
             ButtonType.M1_FWD -> bluetooth.setMotorPower(m1, rev * speed)
             ButtonType.M1_BWD -> bluetooth.setMotorPower(m1, rev * -speed)
@@ -114,18 +111,20 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    // Прямое управление отдельным мотором (для вкладки A, B, C, D как в Hi EV3)
     fun runDirectMotor(portLetter: Char, power: Int) {
         val mask = Ev3Ports.maskFor(listOf(portLetter))
         bluetooth.setMotorPower(mask, power)
     }
+
     fun stopDirectMotor(portLetter: Char) {
         val mask = Ev3Ports.maskFor(listOf(portLetter))
         bluetooth.stopMotors(mask, brake = true)
     }
+
     fun releaseAll() {
         activeButtons.clear()
         bluetooth.stopMotors(0x0F, brake = true)
     }
+
     fun stopAll() = releaseAll()
 }

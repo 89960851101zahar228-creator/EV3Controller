@@ -105,7 +105,7 @@ class Ev3BluetoothManager {
         val p = power.coerceIn(-100, 100).toByte()
         val portByte = ports.toByte()
         sendCommand(byteArrayOf(
-            0xA5.toByte(), 0x00, portByte, 0x81.toByte(), p,
+            0xA4.toByte(), 0x00, portByte, 0x81.toByte(), p,
             0xA6.toByte(), 0x00, portByte
         ))
     }
