@@ -101,16 +101,19 @@ class Ev3BluetoothManager {
         _connectionState.value = ConnectionState.Disconnected
     }
 
+    // Как в Hi EV3: LC2 (0x82) для точной передачи значений от -100 до +100 + opOutput_Power (0xA4) + opOutput_Start (0xA6)
     fun setMotorPower(ports: Int, power: Int) {
-        val p = power.coerceIn(-100, 100).toByte()
+        val clamped = power.coerceIn(-100, 100)
+        val lowByte = (clamped and 0xFF).toByte()
+        val highByte = ((clamped shr 8) and 0xFF).toByte()
         val portByte = ports.toByte()
+
         sendCommand(byteArrayOf(
-            0xA4.toByte(), 0x00, portByte, 0x81.toByte(), p,
+            0xA4.toByte(), 0x00, portByte, 0x82.toByte(), lowByte, highByte,
             0xA6.toByte(), 0x00, portByte
         ))
     }
 
-    // Жёсткий тормоз (0x01 = BRAKE): мгновенно стопорит мотор и держит нагрузку клешни
     fun stopMotors(ports: Int, brake: Boolean = true) {
         val portByte = ports.toByte()
         val brakeByte: Byte = if (brake) 0x01 else 0x00
