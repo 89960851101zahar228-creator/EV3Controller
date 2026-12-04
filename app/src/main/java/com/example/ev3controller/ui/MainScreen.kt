@@ -358,26 +358,19 @@ fun DirectHoldArrow(
             .background(if (pressed) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f) else Color.Transparent)
             .pointerInput(symbol) {
                 awaitPointerEventScope {
-                    var myPointer: androidx.compose.ui.input.pointer.PointerId? = null
                     while (true) {
-                        val event = awaitPointerEvent()
-                        if (myPointer == null) {
-                            val down = event.changes.firstOrNull { it.pressed && !it.previousPressed }
-                            if (down != null) {
-                                myPointer = down.id
-                                pressed = true
-                                onPress()
-                                down.consume()
-                            }
-                        } else {
-                            val change = event.changes.firstOrNull { it.id == myPointer }
-                            if (change == null || !change.pressed) {
-                                myPointer = null
-                                pressed = false
-                                onRelease()
-                            } else {
-                                change.consume()
-                            }
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val hasFingerInside = event.changes.any { c ->
+                            c.pressed &&
+                            c.position.x >= -24f && c.position.x <= size.width + 24f &&
+                            c.position.y >= -24f && c.position.y <= size.height + 24f
+                        }
+                        if (hasFingerInside && !pressed) {
+                            pressed = true
+                            onPress()
+                        } else if (!hasFingerInside && pressed) {
+                            pressed = false
+                            onRelease()
                         }
                     }
                 }
@@ -410,26 +403,19 @@ fun HoldButton(
             .height(height)
             .pointerInput(type) {
                 awaitPointerEventScope {
-                    var myPointer: androidx.compose.ui.input.pointer.PointerId? = null
                     while (true) {
-                        val event = awaitPointerEvent()
-                        if (myPointer == null) {
-                            val down = event.changes.firstOrNull { it.pressed && !it.previousPressed }
-                            if (down != null) {
-                                myPointer = down.id
-                                pressed = true
-                                viewModel.pressButton(type)
-                                down.consume()
-                            }
-                        } else {
-                            val change = event.changes.firstOrNull { it.id == myPointer }
-                            if (change == null || !change.pressed) {
-                                myPointer = null
-                                pressed = false
-                                viewModel.releaseButton(type)
-                            } else {
-                                change.consume()
-                            }
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val hasFingerInside = event.changes.any { c ->
+                            c.pressed &&
+                            c.position.x >= -24f && c.position.x <= size.width + 24f &&
+                            c.position.y >= -24f && c.position.y <= size.height + 24f
+                        }
+                        if (hasFingerInside && !pressed) {
+                            pressed = true
+                            viewModel.pressButton(type)
+                        } else if (!hasFingerInside && pressed) {
+                            pressed = false
+                            viewModel.releaseButton(type)
                         }
                     }
                 }

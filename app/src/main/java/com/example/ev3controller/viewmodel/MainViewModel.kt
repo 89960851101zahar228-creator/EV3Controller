@@ -58,8 +58,7 @@ class MainViewModel : ViewModel() {
         return Pair(m1, m2)
     }
 
-    fun pressButton(type: ButtonType) {
-        activeButtons.add(type)
+    private fun applyButtonPower(type: ButtonType) {
         val speed = _ui.value.speed
         val cfg = _ui.value.configs[type] ?: ButtonConfig()
         val isRev = runCatching {
@@ -92,22 +91,38 @@ class MainViewModel : ViewModel() {
         }
     }
 
+    fun pressButton(type: ButtonType) {
+        activeButtons.add(type)
+        applyButtonPower(type)
+    }
+
     fun releaseButton(type: ButtonType) {
         activeButtons.remove(type)
         val (m1, m2) = portsFor(type)
+
+        // Если осталась зажата другая кнопка (например, ехали вперёд + поворот, и отпустили поворот) — восстанавливаем её работу!
+        val remainingDrive = activeButtons.lastOrNull {
+            it == ButtonType.FORWARD || it == ButtonType.BACKWARD ||
+            it == ButtonType.TURN_LEFT || it == ButtonType.TURN_RIGHT
+        }
+
         when (type) {
             ButtonType.FORWARD, ButtonType.BACKWARD,
             ButtonType.TURN_LEFT, ButtonType.TURN_RIGHT -> {
-                val drivingActive = activeButtons.any {
-                    it == ButtonType.FORWARD || it == ButtonType.BACKWARD ||
-                    it == ButtonType.TURN_LEFT || it == ButtonType.TURN_RIGHT
-                }
-                if (!drivingActive) {
+                if (remainingDrive != null) {
+                    applyButtonPower(remainingDrive)
+                } else {
                     bluetooth.stopMotors(m1 or m2, brake = true)
                 }
             }
-            ButtonType.M1_FWD, ButtonType.M1_BWD -> bluetooth.stopMotors(m1, brake = true)
-            ButtonType.M2_FWD, ButtonType.M2_BWD -> bluetooth.stopMotors(m2, brake = true)
+            ButtonType.M1_FWD, ButtonType.M1_BWD -> {
+                val stillM1 = activeButtons.lastOrNull { it == ButtonType.M1_FWD || it == ButtonType.M1_BWD }
+                if (stillM1 != null) applyButtonPower(stillM1) else bluetooth.stopMotors(m1, brake = true)
+            }
+            ButtonType.M2_FWD, ButtonType.M2_BWD -> {
+                val stillM2 = activeButtons.lastOrNull { it == ButtonType.M2_FWD || it == ButtonType.M2_BWD }
+                if (stillM2 != null) applyButtonPower(stillM2) else bluetooth.stopMotors(m2, brake = true)
+            }
         }
     }
 
